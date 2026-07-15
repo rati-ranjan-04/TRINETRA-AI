@@ -1,121 +1,181 @@
-import { useState, useRef, useEffect } from "react";
-import DashboardLayout from "@/components/DashboardLayout";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Send,
-  Paperclip,
-  Mic,
-  Image,
-  FileText,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { useEffect, useRef, useState } from 'react';
+import DashboardLayout from '@/components/DashboardLayout';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Loader2, Send, Mic, Volume2, VolumeX, AlertCircle } from 'lucide-react';
+import { trpc } from '@/lib/trpc';
 
 interface Message {
   id: string;
-  role: "user" | "assistant";
+  role: 'user' | 'assistant';
   content: string;
+  category?: string;
+  confidence?: number;
+  evidenceType?: 'general' | 'model_prediction' | 'verified' | 'simulated';
   timestamp: Date;
-  type?: "text" | "file" | "image";
 }
 
 export default function AIAssistant() {
   const [messages, setMessages] = useState<Message[]>([
     {
-      id: "1",
-      role: "assistant",
+      id: '1',
+      role: 'assistant',
       content:
-        "Hello! I'm TRINETRA Universal AI Assistant, your intelligent cybersecurity companion. I can help you with threat analysis, incident response, file analysis, and answer questions about cybersecurity, technology, and more. How can I assist you today?",
+        "Hello! I'm TRINETRA Universal AI Assistant, powered by Groq and advanced ML models. I can help you with threat analysis, incident response, file analysis, and cybersecurity questions. How can I assist you today?",
       timestamp: new Date(),
     },
   ]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
 
+  // tRPC mutation for AI chat
+  const aiChatMutation = trpc.ai.chat.useMutation();
+
+  // Initialize speech recognition
+  useEffect(() => {
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = 'en-US';
+
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = Array.from(event.results)
+          .map((result: any) => result[0].transcript)
+          .join('');
+        setInput(transcript);
+        setIsListening(false);
+      };
+
+      recognitionRef.current.onerror = () => {
+        setIsListening(false);
+      };
+    }
+  }, []);
+
+  // Auto-scroll to bottom
   useEffect(() => {
     if (scrollRef.current) {
-      scrollRef.current.scrollIntoView({ behavior: "smooth" });
+      scrollRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages]);
 
+  // Handle sending message
   const handleSendMessage = async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || isLoading) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
-      role: "user",
+      role: 'user',
       content: input,
       timestamp: new Date(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
-    setInput("");
+    setInput('');
     setIsLoading(true);
 
-    // Simulate AI response
-    setTimeout(() => {
+    try {
+      // Call AI chat endpoint
+      const response = await aiChatMutation.mutateAsync({
+        message: input,
+      });
+
+      // Add assistant message
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content: generateMockResponse(input),
+        role: 'assistant',
+        content: response.answer,
+        category: response.category,
+        confidence: response.confidence,
+        evidenceType: response.evidenceType,
         timestamp: new Date(),
       };
+
       setMessages((prev) => [...prev, assistantMessage]);
-      setIsLoading(false);
-    }, 1000);
-  };
 
-  const generateMockResponse = (query: string): string => {
-    const lowerQuery = query.toLowerCase();
-
-    if (lowerQuery.includes("threat") || lowerQuery.includes("attack")) {
-      return "Based on current threat intelligence, I can see elevated DDoS activity in your region. The primary attack vectors are targeting port 443 and DNS services. I recommend: 1) Enable DDoS protection on your firewall, 2) Implement rate limiting on critical services, 3) Monitor network traffic for anomalies. Would you like specific mitigation strategies?";
-    }
-
-    if (lowerQuery.includes("file") || lowerQuery.includes("malware")) {
-      return "I can help analyze files for security threats. Please upload the file and I'll perform static analysis including hash calculation (SHA-256, SHA-1, MD5), entropy analysis, and reputation checking against threat intelligence databases. What file would you like analyzed?";
-    }
-
-    if (lowerQuery.includes("incident") || lowerQuery.includes("response")) {
-      return "For incident response, I recommend following the NIST framework: 1) Preparation, 2) Detection & Analysis, 3) Containment, 4) Eradication, 5) Recovery, 6) Post-Incident Activities. What specific incident are you responding to?";
-    }
-
-    if (lowerQuery.includes("vulnerability") || lowerQuery.includes("cve")) {
-      return "I can help you stay updated on the latest CVEs and vulnerabilities. Currently, there are several critical vulnerabilities affecting common infrastructure. The most impactful ones are CVE-2024-XXXXX affecting Apache servers and CVE-2024-YYYYY affecting Windows systems. Would you like recommendations for patching?";
-    }
-
-    return "I understand your question about cybersecurity. Based on best practices and current threat landscape, here are my recommendations: 1) Implement defense-in-depth strategy, 2) Regular security audits and penetration testing, 3) Employee security awareness training, 4) Continuous monitoring and threat intelligence integration. What specific area would you like to focus on?";
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      const userMessage: Message = {
-        id: Date.now().toString(),
-        role: "user",
-        content: `Uploaded file: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`,
+      // Optionally speak the response
+      if (response.answer) {
+        speakText(response.answer);
+      }
+    } catch (error) {
+      console.error('AI Chat Error:', error);
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content:
+          'Sorry, I encountered an error processing your request. Please try again or contact support.',
         timestamp: new Date(),
-        type: "file",
       };
-      setMessages((prev) => [...prev, userMessage]);
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-      // Simulate file analysis
-      setTimeout(() => {
-        const assistantMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: `File analysis complete for ${file.name}:\n\n**File Details:**\n- Size: ${(file.size / 1024).toFixed(2)} KB\n- Type: ${file.type || "Unknown"}\n- SHA-256: a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6\n- MD5: a1b2c3d4e5f6g7h8\n\n**Analysis Result:** No malicious signatures detected. File appears safe.`,
-          timestamp: new Date(),
-        };
-        setMessages((prev) => [...prev, assistantMessage]);
-        setSelectedFile(null);
-      }, 2000);
+  // Handle voice input
+  const handleVoiceInput = () => {
+    if (!recognitionRef.current) {
+      alert('Speech recognition not supported in your browser');
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    } else {
+      recognitionRef.current.start();
+      setIsListening(true);
+    }
+  };
+
+  // Handle text-to-speech
+  const speakText = (text: string) => {
+    if (!('speechSynthesis' in window)) {
+      console.warn('Speech synthesis not supported');
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // Handle stop speaking
+  const handleStopSpeaking = () => {
+    window.speechSynthesis.cancel();
+    setIsSpeaking(false);
+  };
+
+  // Get evidence badge color
+  const getEvidenceBadgeColor = (
+    evidenceType?: 'general' | 'model_prediction' | 'verified' | 'simulated'
+  ) => {
+    switch (evidenceType) {
+      case 'verified':
+        return 'bg-green-500/20 text-green-700 border border-green-500/30';
+      case 'model_prediction':
+        return 'bg-blue-500/20 text-blue-700 border border-blue-500/30';
+      case 'simulated':
+        return 'bg-yellow-500/20 text-yellow-700 border border-yellow-500/30';
+      default:
+        return 'bg-gray-500/20 text-gray-700 border border-gray-500/30';
     }
   };
 
@@ -126,7 +186,7 @@ export default function AIAssistant() {
         <div>
           <h1 className="text-3xl font-bold">TRINETRA Universal AI Assistant</h1>
           <p className="text-muted-foreground mt-2">
-            Intelligent cybersecurity guidance powered by multimodal AI
+            Powered by Groq API and trained ML models for intelligent cybersecurity analysis
           </p>
         </div>
 
@@ -139,17 +199,40 @@ export default function AIAssistant() {
                 <div
                   key={message.id}
                   className={`flex ${
-                    message.role === "user" ? "justify-end" : "justify-start"
+                    message.role === 'user' ? 'justify-end' : 'justify-start'
                   }`}
                 >
                   <div
                     className={`max-w-2xl px-4 py-3 rounded-lg ${
-                      message.role === "user"
-                        ? "bg-accent text-accent-foreground rounded-br-none"
-                        : "bg-background border border-border/50 text-foreground rounded-bl-none"
+                      message.role === 'user'
+                        ? 'bg-accent text-accent-foreground rounded-br-none'
+                        : 'bg-background border border-border/50 text-foreground rounded-bl-none'
                     }`}
                   >
                     <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+
+                    {/* Evidence badge */}
+                    {message.evidenceType && message.role === 'assistant' && (
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        <span
+                          className={`text-xs px-2 py-1 rounded ${getEvidenceBadgeColor(
+                            message.evidenceType
+                          )}`}
+                        >
+                          {message.evidenceType === 'model_prediction' &&
+                            `Model Prediction (${(message.confidence || 0) * 100}%)`}
+                          {message.evidenceType === 'verified' && 'Verified'}
+                          {message.evidenceType === 'simulated' && 'Simulated'}
+                          {message.evidenceType === 'general' && 'General Info'}
+                        </span>
+                        {message.category && (
+                          <span className="text-xs px-2 py-1 rounded bg-muted text-muted-foreground border border-border/50">
+                            {message.category.replace(/_/g, ' ')}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                     <p className="text-xs mt-2 opacity-70">
                       {message.timestamp.toLocaleTimeString()}
                     </p>
@@ -176,67 +259,54 @@ export default function AIAssistant() {
 
           {/* Input Area */}
           <div className="border-t border-border/50 p-6 space-y-4">
-            {selectedFile && (
-              <div className="flex items-center gap-2 p-3 bg-background rounded-lg border border-border/50">
-                <FileText className="w-4 h-4 text-accent" />
-                <span className="text-sm flex-1">{selectedFile.name}</span>
-                <button
-                  onClick={() => setSelectedFile(null)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
-
             <div className="flex gap-2">
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
+                  if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     handleSendMessage();
                   }
                 }}
-                placeholder="Ask about threats, vulnerabilities, incident response, or upload files for analysis..."
+                placeholder="Ask about threats, incidents, file analysis, or cybersecurity..."
                 className="flex-1 bg-background border-border/50"
+                disabled={isLoading}
               />
 
               <Button
+                type="button"
                 size="icon"
                 variant="outline"
-                className="border-border/50"
+                onClick={handleVoiceInput}
                 disabled={isLoading}
-              >
-                <label className="cursor-pointer">
-                  <Paperclip className="w-4 h-4" />
-                  <input
-                    type="file"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                    accept=".pdf,.docx,.pptx,.csv,.json,.log,.pcap,.zip,.txt,.py,.js,.java,.cpp"
-                  />
-                </label>
-              </Button>
-
-              <Button
-                size="icon"
-                variant="outline"
-                className="border-border/50"
-                disabled={isLoading}
+                className={`border-border/50 ${
+                  isListening ? 'bg-accent/20 border-accent' : ''
+                }`}
               >
                 <Mic className="w-4 h-4" />
               </Button>
 
-              <Button
-                size="icon"
-                variant="outline"
-                className="border-border/50"
-                disabled={isLoading}
-              >
-                <Image className="w-4 h-4" />
-              </Button>
+              {isSpeaking ? (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  onClick={handleStopSpeaking}
+                  className="border-red-500/50 bg-red-500/10"
+                >
+                  <VolumeX className="w-4 h-4 text-red-500" />
+                </Button>
+              ) : (
+                <Button
+                  size="icon"
+                  variant="outline"
+                  className="border-border/50"
+                  disabled={isLoading}
+                >
+                  <Volume2 className="w-4 h-4" />
+                </Button>
+              )}
 
               <Button
                 onClick={handleSendMessage}
@@ -251,9 +321,9 @@ export default function AIAssistant() {
             <div className="flex items-start gap-2 p-3 bg-background rounded-lg border border-border/50 text-xs text-muted-foreground">
               <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
               <p>
-                TRINETRA AI can analyze threats, provide incident response guidance, answer
-                cybersecurity questions, and analyze uploaded files. All data is encrypted and
-                subject to your privacy settings.
+                TRINETRA AI uses Groq for natural language processing and local ML models for threat
+                predictions. Responses are labeled as General Info, Model Prediction, Verified, or
+                Simulated. All data is encrypted and subject to your privacy settings.
               </p>
             </div>
           </div>
