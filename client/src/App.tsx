@@ -14,6 +14,8 @@ import Alerts from "./pages/Alerts";
 import Profile from "./pages/Profile";
 import MLAnalysis from "./pages/MLAnalysis";
 import ThreatHeatmap from "./pages/ThreatHeatmap";
+import MLToolsDashboard from "./pages/MLToolsDashboard";
+import ThreatSimulator from "./pages/ThreatSimulator";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -29,6 +31,8 @@ function Router() {
       <Route path={"/profile"} component={Profile} />
       <Route path={"/ml-analysis"} component={MLAnalysis} />
       <Route path={"/threat-heatmap"} component={ThreatHeatmap} />
+      <Route path={"/ml-tools"} component={MLToolsDashboard} />
+      <Route path={"/threat-simulator"} component={ThreatSimulator} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
