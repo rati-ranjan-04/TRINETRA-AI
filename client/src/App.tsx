@@ -7,6 +7,11 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import ThreatMap from "./pages/ThreatMap";
+import AIAssistant from "./pages/AIAssistant";
+import IncidentResponse from "./pages/IncidentResponse";
+import FileAnalysis from "./pages/FileAnalysis";
+import Alerts from "./pages/Alerts";
+import Profile from "./pages/Profile";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -15,6 +20,11 @@ function Router() {
       <Route path={"/"} component={Landing} />
       <Route path={"/dashboard"} component={Home} />
       <Route path={"/threat-map"} component={ThreatMap} />
+      <Route path={"/ai-assistant"} component={AIAssistant} />
+      <Route path={"/incidents"} component={IncidentResponse} />
+      <Route path={"/file-analysis"} component={FileAnalysis} />
+      <Route path={"/alerts"} component={Alerts} />
+      <Route path={"/profile"} component={Profile} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

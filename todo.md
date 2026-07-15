@@ -43,8 +43,8 @@
 - [x] Map event detail popups with confidence labels
 
 ## Phase 5: User Information Panel
-- [ ] Display public IP address
-- [ ] Masked IP option
+- [x] Display public IP address
+- [x] Masked IP option
 - [ ] IP-based approximate location
 - [ ] GPS-based location (with permission)
 - [ ] City, State, Country display
@@ -60,10 +60,10 @@
 - [ ] Last telemetry update timestamp
 
 ## Phase 6: Cybersecurity Status Panel
-- [ ] Overall security score (0-100)
-- [ ] Device risk score
-- [ ] Network risk score
-- [ ] Regional threat score
+- [x] Overall security score (0-100)
+- [x] Device risk score
+- [x] Network risk score
+- [x] Regional threat score
 - [ ] File-analysis risk score
 - [ ] Account-security score
 - [ ] Active alerts counter
