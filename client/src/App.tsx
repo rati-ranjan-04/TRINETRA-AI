@@ -12,6 +12,8 @@ import IncidentResponse from "./pages/IncidentResponse";
 import FileAnalysis from "./pages/FileAnalysis";
 import Alerts from "./pages/Alerts";
 import Profile from "./pages/Profile";
+import MLAnalysis from "./pages/MLAnalysis";
+import ThreatHeatmap from "./pages/ThreatHeatmap";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -25,6 +27,8 @@ function Router() {
       <Route path={"/file-analysis"} component={FileAnalysis} />
       <Route path={"/alerts"} component={Alerts} />
       <Route path={"/profile"} component={Profile} />
+      <Route path={"/ml-analysis"} component={MLAnalysis} />
+      <Route path={"/threat-heatmap"} component={ThreatHeatmap} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
