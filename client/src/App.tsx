@@ -17,6 +17,7 @@ import ThreatHeatmap from "./pages/ThreatHeatmap";
 import MLToolsDashboard from "./pages/MLToolsDashboard";
 import ThreatSimulator from "./pages/ThreatSimulator";
 import ThreatSimulatorEnhanced from "./pages/ThreatSimulatorEnhanced";
+import FileAnalysisEnhanced from "./pages/FileAnalysisEnhanced";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -35,6 +36,7 @@ function Router() {
       <Route path={"/ml-tools"} component={MLToolsDashboard} />
       <Route path={"/threat-simulator"} component={ThreatSimulator} />
       <Route path={"/threat-simulator-enhanced"} component={ThreatSimulatorEnhanced} />
+      <Route path={"/file-analysis-enhanced"} component={FileAnalysisEnhanced} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
