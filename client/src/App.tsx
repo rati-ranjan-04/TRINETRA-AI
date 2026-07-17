@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Landing from "./pages/Landing";
 import Home from "./pages/Home";
+import PublicLanding from "./pages/PublicLanding";
 import ThreatMap from "./pages/ThreatMap";
 import AIAssistant from "./pages/AIAssistant";
 import IncidentResponse from "./pages/IncidentResponse";
@@ -24,7 +25,7 @@ function Router() {
   // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
-      <Route path={"/"} component={Landing} />
+      <Route path={"/"} component={PublicLanding} />
       <Route path={"/dashboard"} component={Home} />
       <Route path={"/threat-map"} component={ThreatMap} />
       <Route path={"/ai-assistant"} component={AIAssistant} />
